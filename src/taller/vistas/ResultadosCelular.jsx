@@ -7,6 +7,7 @@ import { getNivel, fmt1 } from "../../lib/scoring.js";
 import { puntajeEtapa, conRespuestas, diagnostico, miMirada } from "../sala.js";
 import { Logo, Red, Escalon } from "../componentes.jsx";
 import { mensaje } from "../api.js";
+import { voz } from "../formato.js";
 
 function Hoja({ nombre, sinRed, children }) {
   return (
@@ -28,12 +29,12 @@ function Hoja({ nombre, sinRed, children }) {
 
 // Su mirada en grande (lo propio es lo que más importa en el teléfono) y, al lado, el puntaje de la
 // sala. Si no respondió, solo la sala.
-function Puntaje({ valor, detalle, yo, salaYo = valor, nota }) {
+function Puntaje({ v, valor, detalle, yo, salaYo = valor, nota }) {
   const nivelSala = getNivel(valor).label;
   if (yo == null) {
     return (
       <div className="t-tarjeta t-sube" style={{ marginTop: 20, padding: 20 }}>
-        <p className="t-etiqueta">La sala</p>
+        <p className="t-etiqueta">{v.Grupo}</p>
         <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginTop: 4 }}>
           <span style={{ fontSize: 64, fontWeight: 700, lineHeight: 1, color: "var(--petroleo)", letterSpacing: "-.02em" }}>{fmt1(valor)}</span>
           <span style={{ fontSize: 18, color: "var(--apagado)" }}>de 5 · <strong style={{ color: "var(--profundo)" }}>{nivelSala}</strong></span>
@@ -56,28 +57,29 @@ function Puntaje({ valor, detalle, yo, salaYo = valor, nota }) {
           <p style={{ fontSize: 17, fontWeight: 700, color: "var(--profundo)", marginTop: 4 }}>{nivel}</p>
         </div>
         <div style={{ textAlign: "right", paddingBottom: 4 }}>
-          <p className="t-etiqueta">La sala</p>
+          <p className="t-etiqueta">{v.Grupo}</p>
           <p style={{ fontSize: 34, fontWeight: 700, lineHeight: 1.1, color: "var(--profundo)", marginTop: 4 }}>{fmt1(valor)}</p>
           <p style={{ fontSize: 14, color: "var(--apagado)" }}>{nivelSala}</p>
         </div>
       </div>
       <div style={{ marginTop: 16 }}><Escalon nivel={nivel} /></div>
-      <p style={{ marginTop: 14, fontSize: 16, fontWeight: 600, color: "var(--profundo)" }}>{capital(comparar(yo, salaYo))}.</p>
+      <p style={{ marginTop: 14, fontSize: 16, fontWeight: 600, color: "var(--profundo)" }}>{capital(comparar(v, yo, salaYo))}.</p>
       <p className="t-ayuda" style={{ marginTop: 4 }}>{detalle}{nota ? ` ${nota}` : ""}</p>
     </div>
   );
 }
 
 const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-const comparar = (yo, sala) => {
+const comparar = (v, yo, sala) => {
   const dif = yo - sala;
-  if (Math.abs(dif) < 0.05) return "igual que la sala";
-  return `${fmt1(Math.abs(dif))} ${dif > 0 ? "por encima" : "por debajo"} de la sala`;
+  if (Math.abs(dif) < 0.05) return `igual que ${v.grupo}`;
+  return `${fmt1(Math.abs(dif))} ${dif > 0 ? "por encima" : "por debajo"} ${v.delGrupo}`;
 };
 
-const MireLaPantalla = () => <p className="t-ayuda" style={{ marginTop: 16, textAlign: "center" }}>El detalle, en la pantalla del salón.</p>;
+const MireLaPantalla = ({ v }) => <p className="t-ayuda" style={{ marginTop: 16, textAlign: "center" }}>El detalle, en {v.pantalla}.</p>;
 
-export function ResultadosEtapa({ res, etapa, mias, nombre, sinRed }) {
+export function ResultadosEtapa({ codigo, res, etapa, mias, nombre, sinRed }) {
+  const v = voz(codigo);
   const e = ETAPAS_DATA[etapa - 1];
   const filas = res.participantes;
   const valor = puntajeEtapa(filas, e.id);
@@ -91,15 +93,16 @@ export function ResultadosEtapa({ res, etapa, mias, nombre, sinRed }) {
 
       {valor == null
         ? <p style={{ marginTop: 20 }}>Nadie respondió esta etapa.</p>
-        : <Puntaje valor={valor} yo={yo} detalle={`Promedio de ${n} ${n === 1 ? "persona" : "personas"}.`} />}
-      <MireLaPantalla />
+        : <Puntaje v={v} valor={valor} yo={yo} detalle={`Promedio de ${n} ${n === 1 ? "persona" : "personas"}.`} />}
+      <MireLaPantalla v={v} />
     </Hoja>
   );
 }
 
 // ── Cierre ───────────────────────────────────────────────────────
 
-export function DiagnosticoSala({ res, mias, nombre, sinRed, email, enviado, pedirInforme }) {
+export function DiagnosticoSala({ codigo, res, mias, nombre, sinRed, email, enviado, pedirInforme }) {
+  const v = voz(codigo);
   const filas = res.participantes;
   const dx = diagnostico(filas, res.elegidas);
   const mia = miMirada(mias, filas);
@@ -116,17 +119,17 @@ export function DiagnosticoSala({ res, mias, nombre, sinRed, email, enviado, ped
       </h1>
 
       {dx.global != null && (
-        <Puntaje valor={dx.global} yo={mia.yo} salaYo={mia.sala ?? dx.global} nota={nota}
+        <Puntaje v={v} valor={dx.global} yo={mia.yo} salaYo={mia.sala ?? dx.global} nota={nota}
           detalle={`${dx.respondidas === 7 ? "Promedio de las 7 etapas" : `Promedio de ${dx.respondidas} de las 7 etapas`} · ${n} ${n === 1 ? "persona" : "personas"}.`} />
       )}
-      <PedirInforme email={email} enviado={enviado} pedirInforme={pedirInforme} />
+      <PedirInforme v={v} email={email} enviado={enviado} pedirInforme={pedirInforme} />
     </Hoja>
   );
 }
 
 // Pedido del PDF por email: le llega su mirada y la de la sala. Una vez enviado, el formulario se
 // esconde (para no confundir) y queda solo una aclaración chica por si se equivocó de email.
-function PedirInforme({ email: inicial, enviado: yaEnviado, pedirInforme }) {
+function PedirInforme({ v, email: inicial, enviado: yaEnviado, pedirInforme }) {
   const [email, setEmail] = useState(inicial || "");
   const [enviadoA, setEnviadoA] = useState(yaEnviado || "");
   const [corregir, setCorregir] = useState(false);
@@ -160,7 +163,7 @@ function PedirInforme({ email: inicial, enviado: yaEnviado, pedirInforme }) {
   return (
     <form className="t-tarjeta" onSubmit={enviar} style={{ marginTop: 20, padding: 18, background: "#E1EFF0", borderColor: "var(--petroleo)" }}>
       <h2 style={{ fontSize: 19, color: "var(--profundo)" }}>{corregir ? "Enviarlo a otro email" : "Reciba el informe en PDF"}</h2>
-      <p className="t-ayuda" style={{ marginTop: 4 }}>Con su mirada y la de la sala. No mostramos su email en pantalla.</p>
+      <p className="t-ayuda" style={{ marginTop: 4 }}>Con su mirada y la {v.masivo ? "de la sala" : "del equipo"}. No mostramos su email en pantalla.</p>
       <label className="t-label" htmlFor="email" style={{ marginTop: 12 }}>Email</label>
       <input id="email" className="t-campo" type="email" inputMode="email" autoComplete="email" required value={email}
         onChange={(ev) => setEmail(ev.target.value)} placeholder="nombre@universidad.edu" />

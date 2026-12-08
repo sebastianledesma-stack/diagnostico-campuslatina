@@ -1,7 +1,8 @@
-// Lo que se proyecta en el salón según el momento del taller. La usan la pantalla del expositor
+// Lo que se proyecta (en el salón o en la pantalla compartida) según el momento del taller. La usan la pantalla del expositor
 // (con controles) y la pantalla espejo /p (sin controles).
 import { Qr } from "../Qr.jsx";
 import { HERRAMIENTA, ETAPAS_DATA, urlParticipante, urlCorta } from "../datos.js";
+import { voz } from "../formato.js";
 import { Cabecera, Pie } from "./proyector.jsx";
 import { EtapaAbierta, ResultadoEtapa, IdeasEtapa } from "./ProyeccionEtapa.jsx";
 import { ViajeSala, RecorridoSala, InformeSala } from "./ProyeccionCierre.jsx";
@@ -29,13 +30,8 @@ export function Pantalla({ datos, onElegir }) {
 }
 
 // Antes de empezar: cómo funciona el ejercicio. Lo que responde cada uno lo ve solo esa persona (en la
-// pantalla solo el promedio), conviene responder con la realidad de su universidad, y de dónde sale el
-// diagnóstico (las cifras son las de campuslatina.com).
-const PUNTOS = [
-  ["Sus respuestas las ve solo usted.", "Nadie más en la sala: en esta pantalla aparece solo el promedio de todos."],
-  ["Para que le sirva, responda con la realidad de su universidad.", "O con lo que considere más cercano a ella. No hay respuestas correctas."],
-  ["En su teléfono verá cómo está su universidad frente al promedio de la sala.", "Etapa por etapa, y al final, con un informe en PDF si lo pide."],
-];
+// pantalla solo el promedio), conviene responder con la realidad de la universidad, y de dónde sale el
+// diagnóstico (las cifras son las de campuslatina.com). Los 3 puntos dependen del formato (formato.js).
 const CIFRAS = [
   ["+2,5M", "jóvenes y adultos alcanzados en procesos de admisión en los últimos 5 años"],
   ["+200K", "estudiantes matriculados en carreras de grado, pregrado y posgrado"],
@@ -50,7 +46,7 @@ function Protocolo({ datos }) {
             Antes de <span className="t-cursiva" style={{ color: "var(--petroleo)", fontWeight: 400 }}>empezar</span>
           </h1>
           <ol style={{ listStyle: "none", margin: "56px 0 0", padding: 0 }}>
-            {PUNTOS.map(([titulo, texto], i) => (
+            {voz(datos.codigo).puntos.map(([titulo, texto], i) => (
               <li key={titulo} className="t-sube" style={{ "--i": i + 1, display: "flex", gap: 28, marginTop: i ? 40 : 0 }}>
                 <span style={{ flex: "none", width: 56, height: 56, borderRadius: "50%", background: "var(--petroleo)", color: "#fff", display: "grid", placeItems: "center", fontSize: 28, fontWeight: 700 }}>{i + 1}</span>
                 <div>
@@ -92,7 +88,7 @@ function Espera({ datos }) {
           <h1 style={{ fontSize: 112, lineHeight: 1.02, fontWeight: 700, letterSpacing: "-.02em", marginTop: 12 }}>
             El viaje <span className="t-cursiva" style={{ color: "var(--petroleo)", fontWeight: 400 }}>invisible</span> del aspirante
           </h1>
-          <p style={{ fontSize: 36, color: "var(--apagado)", marginTop: 56 }}>Escanee el código con su teléfono o entre a</p>
+          <p style={{ fontSize: 36, color: "var(--apagado)", marginTop: 56 }}>{voz(datos.codigo).entrar}</p>
           <p style={{ fontSize: 48, fontWeight: 600, marginTop: 8 }}>{urlCorta(datos.codigo)}</p>
           <div style={{ display: "flex", alignItems: "baseline", gap: 24, marginTop: 48 }}>
             <span style={{ fontSize: 120, fontWeight: 700, lineHeight: 1, color: "var(--coral)" }}>{n}</span>

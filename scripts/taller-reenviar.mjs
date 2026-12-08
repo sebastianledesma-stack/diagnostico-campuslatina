@@ -159,7 +159,7 @@ async function main() {
       console.log(`  #${e.id}  guardado en ${destino}`);
       continue;
     }
-    const ok = await enviarMail(mailInforme({ email: e.email, nombre: sesion.nombre }, pdf), { idempotencyKey: `taller-reenvio-${e.id}` });
+    const ok = await enviarMail(mailInforme({ email: e.email, nombre: sesion.nombre, codigo: sesion.codigo }, pdf), { idempotencyKey: `taller-reenvio-${e.id}` });
     // Si falla el reenvío de uno que ya había salido (--envio), no se borra la fecha del envío original.
     const { error } = ok || !e.enviado_at
       ? await db.rpc("taller_envio_terminar", { p_envio: e.id, p_archivo: ruta, p_ok: ok, p_error: ok ? null : "reenvío: no se pudo enviar el mail" })

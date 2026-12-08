@@ -11,6 +11,7 @@ import React from "react";
 import { Document, Page, Text, View, Svg, Path, Circle, Line, StyleSheet, Font, renderToBuffer } from "@react-pdf/renderer";
 import { ETAPAS_DATA } from "../../src/data/etapas.js";
 import { getNivel, fmt1 } from "../../src/lib/scoring.js";
+import { voz } from "../../src/taller/formato.js";
 import { diagnostico, miMirada, estadisticas, ideasEtapa, puntajeEtapa, puntajeConIdeas } from "../../src/taller/sala.js";
 import { N, FIN, posEtapa, retencion, acumulada, anchoEn } from "../../src/taller/recorrido.js";
 import * as F from "./fonts-taller.generated.js";
@@ -111,16 +112,16 @@ function HazPdf({ puntajes, ancho, alto = 84, semilla = 7 }) {
 
 // El recorrido: según su mirada, la sala hoy y la sala con las ideas que eligió. Con el puntaje de cada
 // uno y sin cantidades de aspirantes: el haz es una ilustración, no una medición.
-function RecorridoPagina({ mia, dx }) {
+function RecorridoPagina({ v, mia, dx }) {
   const filas = [
-    mia.yo != null && { titulo: "Según su mirada", valor: mia.yo, nota: mia.respondidas < 7 ? "en las etapas que respondió (las demás, como la sala)" : null,
+    mia.yo != null && { titulo: "Según su mirada", valor: mia.yo, nota: mia.respondidas < 7 ? `en las etapas que respondió (las demás, como ${v.grupo})` : null,
       ps: mia.etapas.map((e, i) => (e.yo != null ? e.yo : dx.etapas[i].puntaje)) },
-    { titulo: "La sala hoy", valor: dx.global, ps: dx.etapas.map((e) => e.puntaje) },
-    { titulo: "Con las ideas que eligió la sala", valor: dx.globalConIdeas, ps: dx.etapas.map((e) => e.conIdeas), ideas: true },
+    { titulo: `${v.Grupo} hoy`, valor: dx.global, ps: dx.etapas.map((e) => e.puntaje) },
+    { titulo: `Con las ideas que eligió ${v.grupo}`, valor: dx.globalConIdeas, ps: dx.etapas.map((e) => e.conIdeas), ideas: true },
   ].filter(Boolean);
   return h(View, null,
     h(Text, { style: s.h2 }, "El recorrido del aspirante"),
-    h(Text, { style: s.parrafo }, "Lo mismo que se vio en la pantalla del salón: en cada etapa el haz se angosta según el puntaje. En gris, los aspirantes que quedan en el camino; en ámbar, los que llegan. Es una ilustración, no una medición."),
+    h(Text, { style: s.parrafo }, `Lo mismo que se vio en ${v.pantalla}: en cada etapa el haz se angosta según el puntaje. En gris, los aspirantes que quedan en el camino; en ámbar, los que llegan. Es una ilustración, no una medición.`),
     h(View, { style: { position: "relative", height: 18, marginTop: 14, width: ANCHO } },
       ...ETAPAS_DATA.map((e, i) => h(Text, { key: e.id, style: { position: "absolute", left: posEtapa(i) * ANCHO - 34, width: 68, textAlign: "center", fontSize: 6.5, color: C.gris } }, `${e.num}. ${e.name}`))),
     ...filas.map((f) => h(View, { key: f.titulo, style: { marginTop: 10 }, wrap: false },
@@ -132,7 +133,7 @@ function RecorridoPagina({ mia, dx }) {
 
 // Qué mide cada etapa (sus 4 preguntas) y qué implica en esta sala para el camino del aspirante. Sin
 // describir al aspirante ni contar aspirantes: el foco es lo que hace la universidad.
-function EtapasPagina({ mia, dx }) {
+function EtapasPagina({ v, mia, dx }) {
   return h(View, null,
     h(Text, { style: s.h2 }, "Qué mide cada etapa"),
     h(Text, { style: s.parrafo }, "Las 7 etapas son el camino del aspirante, desde que busca dónde estudiar hasta sus primeras semanas de clase. En cada una, el diagnóstico mide qué hace la universidad en ese momento, con 4 preguntas. Lo que se pierde en una etapa ya no llega a la siguiente."),
@@ -141,7 +142,7 @@ function EtapasPagina({ mia, dx }) {
       return h(View, { key: e.id, style: { marginTop: 12, borderTopWidth: 0.6, borderTopColor: C.linea, paddingTop: 7 }, wrap: false },
         h(View, { style: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" } },
           h(Text, { style: { fontWeight: 700, fontSize: 11, color: C.profundo } }, `${e.num}. ${e.name}  `, h(Text, { style: { ...s.cursiva, fontSize: 10, color: C.petroleo } }, e.pregunta)),
-          h(Text, null, yo != null ? h(Text, { style: { fontWeight: 700, color: C.ambarTexto } }, `Usted ${fmt1(yo)}  ·  `) : null, h(Text, { style: { fontWeight: 700 } }, `Sala ${e.puntaje == null ? "—" : fmt1(e.puntaje)}`))),
+          h(Text, null, yo != null ? h(Text, { style: { fontWeight: 700, color: C.ambarTexto } }, `Usted ${fmt1(yo)}  ·  `) : null, h(Text, { style: { fontWeight: 700 } }, `${v.Corto} ${e.puntaje == null ? "—" : fmt1(e.puntaje)}`))),
         h(View, { style: { flexDirection: "row", marginTop: 5 } },
           h(View, { style: { flex: 3, marginRight: 16 } },
             h(Text, { style: s.etiqueta }, "Qué se mide"),
@@ -149,48 +150,56 @@ function EtapasPagina({ mia, dx }) {
           h(View, { style: { flex: 2 } },
             h(Text, { style: s.etiqueta }, "Qué implica para el camino"),
             e.puntaje == null
-              ? h(Text, { style: { ...s.parrafo, marginTop: 2 } }, "La sala no respondió esta etapa.")
+              ? h(Text, { style: { ...s.parrafo, marginTop: 2 } }, `${v.Grupo} no respondió esta etapa.`)
               : h(Text, { style: { ...s.parrafo, marginTop: 2 } },
-                "En esta sala, nivel ",
+                v.masivo ? "En esta sala, nivel " : "Según el equipo, nivel ",
                 h(Text, { style: { fontWeight: 700, color: C.profundo } }, getNivel(e.puntaje).label.toLowerCase()),
                 ".",
                 dx.fuga?.id === e.id ? h(Text, { style: { fontWeight: 700, color: C.profundo } }, " Es la etapa donde más se pierden aspirantes.") : null))));
     }));
 }
 
-function SuMirada({ mia, n }) {
+function SuMirada({ v, mia, n }) {
   const etapas = mia.etapas.filter((e) => e.yo != null);
   return h(View, null,
-    h(Text, { style: s.h2 }, "Su mirada y la de la sala"),
-    h(Text, { style: s.parrafo }, `Usted respondió por su universidad, igual que las otras ${n - 1} personas de la sala por la suya. Cada punto gris es una persona (sin identificar a nadie); el punto ámbar es usted y la línea, el promedio de la sala.${mia.respondidas < 7 ? ` La comparación es solo en ${mia.respondidas === 1 ? "la etapa que respondió" : `las ${mia.respondidas} etapas que respondió`}.` : ""}`),
+    h(Text, { style: s.h2 }, `Su mirada y la ${v.masivo ? "de la sala" : "del equipo"}`),
+    h(Text, { style: s.parrafo }, `${quienes(v, n)} Cada punto gris es una persona (sin identificar a nadie); el punto ámbar es usted y la línea, el promedio ${v.delGrupo}.${mia.respondidas < 7 ? ` La comparación es solo en ${mia.respondidas === 1 ? "la etapa que respondió" : `las ${mia.respondidas} etapas que respondió`}.` : ""}`),
     h(View, { style: { flexDirection: "row", marginTop: 12, alignItems: "flex-end" } },
       h(View, { style: { marginRight: 36 } }, h(Text, { style: { ...s.etiqueta, color: C.ambarTexto } }, "Usted"), h(Text, { style: { fontSize: 34, fontWeight: 700, color: C.coral } }, fmt1(mia.yo))),
-      h(View, { style: { marginRight: 36 } }, h(Text, { style: s.etiqueta }, "La sala"), h(Text, { style: { fontSize: 34, fontWeight: 700, color: C.profundo } }, fmt1(mia.sala))),
-      mia.ubicacion != null && h(Text, { style: { ...s.parrafo, flex: 1, marginBottom: 6 } }, `Según sus respuestas, su universidad está más desarrollada que la de ${Math.round(mia.ubicacion * 10)} de cada 10 personas de la sala (${getNivel(mia.yo).label.toLowerCase()} para usted, ${getNivel(mia.sala).label.toLowerCase()} el promedio de la sala).`)),
+      h(View, { style: { marginRight: 36 } }, h(Text, { style: s.etiqueta }, v.Grupo), h(Text, { style: { fontSize: 34, fontWeight: 700, color: C.profundo } }, fmt1(mia.sala))),
+      mia.ubicacion != null && h(Text, { style: { ...s.parrafo, flex: 1, marginBottom: 6 } }, `${v.masivo ? "Según sus respuestas, su universidad está más desarrollada que la de" : "Su mirada sobre la universidad es más favorable que la de"} ${Math.round(mia.ubicacion * 10)} de cada 10 personas ${v.delGrupo} (${getNivel(mia.yo).label.toLowerCase()} para usted, ${getNivel(mia.sala).label.toLowerCase()} el promedio ${v.delGrupo}).`)),
     h(View, { style: { marginTop: 8 } }, h(Ubicacion, { yo: mia.yo, sala: mia.sala, todos: mia.todos, alto: 22 })),
     h(View, { style: { marginTop: 14 } },
       ...etapas.map((e) => h(View, { key: e.id, style: { ...s.fila, flexDirection: "column", alignItems: "stretch" }, wrap: false },
         h(View, { style: { flexDirection: "row", justifyContent: "space-between" } },
           h(Text, { style: { fontWeight: 600, color: C.profundo } }, `${e.num}. ${e.name}`),
-          h(Text, null, h(Text, { style: { fontWeight: 700, color: C.ambarTexto } }, `Usted ${fmt1(e.yo)}`), `  ·  Sala ${fmt1(e.sala)}  ·  ${diferencia(e.yo, e.sala)}`)),
+          h(Text, null, h(Text, { style: { fontWeight: 700, color: C.ambarTexto } }, `Usted ${fmt1(e.yo)}`), `  ·  ${v.Corto} ${fmt1(e.sala)}  ·  ${diferencia(v, e.yo, e.sala)}`)),
         h(View, { style: { marginTop: 3 } }, h(Ubicacion, { yo: e.yo, sala: e.sala, todos: e.todos, alto: 14 }))))));
 }
 
-const diferencia = (yo, sala) => {
+// Quiénes respondieron: en la sala, cada uno por su universidad; en el equipo, todos por la misma.
+function quienes(v, n) {
+  const otras = n - 1;
+  if (v.masivo) return `Usted respondió por su universidad, igual que ${otras === 1 ? "la otra persona" : `las otras ${otras} personas`} de la sala por la suya.`;
+  if (otras <= 0) return "Usted fue la única persona del equipo que respondió.";
+  return `Usted y ${otras === 1 ? "otra persona" : `otras ${otras} personas`} del equipo respondieron por la misma universidad, cada una desde su lugar.`;
+}
+
+const diferencia = (v, yo, sala) => {
   const d = yo - sala;
-  return Math.abs(d) < 0.05 ? "igual que la sala" : `${fmt1(Math.abs(d))} ${d > 0 ? "por encima" : "por debajo"}`;
+  return Math.abs(d) < 0.05 ? `igual que ${v.grupo}` : `${fmt1(Math.abs(d))} ${d > 0 ? "por encima" : "por debajo"}`;
 };
 
-function LaSala({ filas, elegidas, dx }) {
+function LaSala({ v, filas, elegidas, dx }) {
   const hayIdeas = dx.etapas.some((e) => e.eligieron > 0) && dx.globalConIdeas > dx.global;
   const est = estadisticas(filas);
   return h(View, null,
-    h(Text, { style: s.h2 }, "La sala"),
+    h(Text, { style: s.h2 }, v.Grupo),
     h(View, { style: { flexDirection: "row", alignItems: "flex-end" } },
       h(View, { style: { marginRight: 36 } }, h(Text, { style: s.etiqueta }, "Hoy"),
         h(Text, { style: { fontSize: 34, fontWeight: 700, color: C.profundo } }, fmt1(dx.global)),
         h(Text, { style: { fontWeight: 600 } }, getNivel(dx.global).label)),
-      hayIdeas && h(View, null, h(Text, { style: s.etiqueta }, "Con las ideas que eligió la sala"),
+      hayIdeas && h(View, null, h(Text, { style: s.etiqueta }, `Con las ideas que eligió ${v.grupo}`),
         h(Text, { style: { fontSize: 34, fontWeight: 700, color: C.coral } }, fmt1(dx.globalConIdeas)),
         h(Text, { style: { fontWeight: 600 } }, `+${fmt1(dx.globalConIdeas - dx.global)}`))),
     h(View, { style: { marginTop: 10 } },
@@ -211,10 +220,10 @@ function Lista({ titulo, items }) {
     ...items.map((x, i) => h(Text, { key: i, style: { ...s.parrafo, marginTop: 3 } }, `${i + 1}. ${x.texto} (${x.etapa.name}, promedio ${fmt1(x.promedio)})`)));
 }
 
-function Ideas({ filas, elegidas }) {
+function Ideas({ v, filas, elegidas }) {
   return h(View, null,
     h(Text, { style: s.h2 }, "Ideas para subir, etapa por etapa"),
-    h(Text, { style: s.parrafo }, "Las mismas ideas del diagnóstico, aplicadas a lo que respondió la mayoría de la sala. El número es cuánto subiría el puntaje de la sala con cada una."),
+    h(Text, { style: s.parrafo }, `Las mismas ideas del diagnóstico, aplicadas a lo que respondió la mayoría ${v.delGrupo}. El número es cuánto subiría el puntaje ${v.delGrupo} con cada una.`),
     ...ETAPAS_DATA.map((e) => {
       const ideas = ideasEtapa(filas, e.id);
       const hoy = puntajeEtapa(filas, e.id);
@@ -226,16 +235,17 @@ function Ideas({ filas, elegidas }) {
           h(Text, { style: { fontWeight: 700, fontSize: 11, color: C.profundo } }, `${e.num}. ${e.name}  `, h(Text, { style: { ...s.cursiva, fontSize: 10, color: C.petroleo } }, e.pregunta)),
           h(Text, null, h(Text, { style: { fontWeight: 700 } }, fmt1(hoy)), con != null && con > hoy ? `  →  ${fmt1(con)} con lo elegido` : "")),
         ideas.length === 0
-          ? h(Text, { style: { ...s.parrafo, marginTop: 4 } }, "La sala ya está en el nivel más alto en todas las preguntas.")
+          ? h(Text, { style: { ...s.parrafo, marginTop: 4 } }, `${v.Grupo} ya está en el nivel más alto en todas las preguntas.`)
           : ideas.map((i) => h(View, { key: i.clave, style: { flexDirection: "row", marginTop: 5 } },
             h(Text, { style: { width: 34, fontWeight: 700, color: C.coral } }, i.sube >= 0.05 ? `+${fmt1(i.sube)}` : "+0.0"),
             h(View, { style: { flex: 1 } },
               h(Text, { style: s.parrafo }, i.texto),
-              h(Text, { style: { fontSize: 8, color: C.gris } }, `${i.detalle} · pregunta ${i.q + 1}${claves.includes(i.clave) ? "  ·  ELEGIDA POR LA SALA" : ""}`)))));
+              h(Text, { style: { fontSize: 8, color: C.gris } }, `${i.detalle} · pregunta ${i.q + 1}${claves.includes(i.clave) ? `  ·  ELEGIDA POR ${v.grupo.toUpperCase()}` : ""}`)))));
     }));
 }
 
-function Informe({ nombre, fecha, mias, participantes, elegidas }) {
+function Informe({ codigo, nombre, fecha, mias, participantes, elegidas }) {
+  const v = voz(codigo);
   const filas = participantes;
   const n = filas.filter((f) => Object.keys(f.r).length).length;
   const dx = diagnostico(filas, elegidas);
@@ -246,29 +256,29 @@ function Informe({ nombre, fecha, mias, participantes, elegidas }) {
       h(Text, { style: s.etiqueta }, "Diagnóstico colectivo"),
       h(Text, { style: s.h1 }, "El viaje ", h(Text, { style: { ...s.cursiva, color: C.petroleo } }, "invisible"), " del aspirante"),
       mia.yo != null
-        ? h(SuMirada, { mia, n })
-        : h(Text, { style: { ...s.parrafo, marginTop: 10 } }, "No llegó a responder ninguna etapa, así que este informe muestra solo la mirada de la sala."),
+        ? h(SuMirada, { v, mia, n })
+        : h(Text, { style: { ...s.parrafo, marginTop: 10 } }, `No llegó a responder ninguna etapa, así que este informe muestra solo la mirada ${v.delGrupo}.`),
       h(Pie, { nombre })),
     h(Page, { size: "A4", style: s.pagina },
       h(Encabezado, { nombre, fecha }),
-      h(LaSala, { filas, elegidas, dx }),
+      h(LaSala, { v, filas, elegidas, dx }),
       h(Pie, { nombre })),
     h(Page, { size: "A4", style: s.pagina },
       h(Encabezado, { nombre, fecha }),
-      h(RecorridoPagina, { mia, dx }),
+      h(RecorridoPagina, { v, mia, dx }),
       h(Pie, { nombre })),
     h(Page, { size: "A4", style: s.pagina },
       h(Encabezado, { nombre, fecha }),
-      h(EtapasPagina, { mia, dx }),
+      h(EtapasPagina, { v, mia, dx }),
       h(Pie, { nombre })),
     h(Page, { size: "A4", style: s.pagina },
       h(Encabezado, { nombre, fecha }),
-      h(Ideas, { filas, elegidas }),
+      h(Ideas, { v, filas, elegidas }),
       h(Text, { style: { ...s.parrafo, color: C.gris, marginTop: 18 } }, "Cada respuesta vale de 1 a 5 (A = 1, B = 2, C = 4, D = 5); el puntaje de una etapa es el promedio de sus preguntas. Generado con el Diagnóstico colectivo de Campus Latina."),
       h(Pie, { nombre })));
 }
 
-// datos: { nombre, mias, participantes, elegidas } (taller_envio_iniciar). Devuelve un Buffer.
+// datos: { codigo, nombre, mias, participantes, elegidas } (taller_envio_iniciar). Devuelve un Buffer.
 export async function generarInformeTaller(datos, fecha = new Date()) {
   const textoFecha = fecha.toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Guayaquil" });
   return renderToBuffer(h(Informe, { ...datos, elegidas: datos.elegidas || {}, fecha: textoFecha }));

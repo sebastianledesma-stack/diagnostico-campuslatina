@@ -2,7 +2,8 @@
 // 2 pasos: resultado (puntaje y la salud de cada pregunta) e ideas para subir.
 // Solo el nombre y la pregunta guía de la etapa: sin el resumen, que describe dudas puntuales del aspirante.
 import { Qr } from "../Qr.jsx";
-import { ETAPAS_DATA, CONSIGNA, CONSIGNA_TITULO, urlParticipante, urlCorta } from "../datos.js";
+import { ETAPAS_DATA, CONSIGNA_TITULO, urlParticipante, urlCorta } from "../datos.js";
+import { voz } from "../formato.js";
 import { getNivel, fmt1 } from "../../lib/scoring.js";
 import { completaron, conRespuestas, puntajeEtapa, ideasEtapa, puntajeConIdeas } from "../sala.js";
 import { Cabecera, Recorrido, Pie, EscalonGrande } from "./proyector.jsx";
@@ -43,7 +44,7 @@ export function EtapaAbierta({ datos }) {
   const listos = completaron(datos.participantes, e.id).length;
   return (
     <div style={{ ...marco, padding: "64px 120px 56px" }}>
-      <Cabecera nombre={datos.nombre} derecha="Responda en su teléfono" />
+      <Cabecera nombre={datos.nombre} derecha={`Responda en ${voz(datos.codigo).dispositivo}`} />
       <Recorrido etapa={e.num} reveladas={datos.reveladas} />
       <div style={{ flex: 1, display: "grid", gridTemplateColumns: "1fr 560px", gap: 96, alignItems: "center" }}>
         <div className="t-sube">
@@ -52,7 +53,7 @@ export function EtapaAbierta({ datos }) {
           {/* La consigna, solo al empezar: después ya se conoce. */}
           {e.num === 1 && (
             <p style={{ fontSize: 30, color: "var(--apagado)", marginTop: 56, maxWidth: 1000, lineHeight: 1.4 }}>
-              <span style={{ color: "var(--profundo)" }}>{CONSIGNA_TITULO}</span> {CONSIGNA}
+              <span style={{ color: "var(--profundo)" }}>{CONSIGNA_TITULO}</span> {voz(datos.codigo).consigna}
             </p>
           )}
         </div>
@@ -88,7 +89,7 @@ export function ResultadoEtapa({ datos }) {
   const nivel = valor != null ? getNivel(valor).label : null;
   return (
     <div style={marco}>
-      <Encabezado datos={datos} e={e} paso="Resultado de la sala" />
+      <Encabezado datos={datos} e={e} paso={`Resultado ${voz(datos.codigo).delGrupo}`} />
       <div style={{ display: "grid", gridTemplateColumns: "520px 1fr", gap: 80, marginTop: 44, flex: 1, minHeight: 0 }}>
         <div className="t-sube">
           <TituloEtapa e={e} />
@@ -136,7 +137,7 @@ export function IdeasEtapa({ datos, onElegir }) {
           )}
         </div>
         {ideas.length === 0 ? (
-          <p style={{ fontSize: 36, alignSelf: "center" }}>La sala ya está en el nivel más alto en todas las preguntas de esta etapa.</p>
+          <p style={{ fontSize: 36, alignSelf: "center" }}>{voz(datos.codigo).Grupo} ya está en el nivel más alto en todas las preguntas de esta etapa.</p>
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 28, alignContent: "center" }}>
             {ideas.map((i, k) => {

@@ -343,7 +343,7 @@ function comparar(a, b, key) {
   return String(a[key] || "").localeCompare(String(b[key] || ""), "es", { sensitivity: "base" });
 }
 
-// ── TALLER REALCUP ───────────────────────────────────────
+// ── TALLERES ─────────────────────────────────────────────
 // Las respuestas del Diagnóstico colectivo (taller en vivo), sesión por sesión. Cada persona se
 // identifica con el email con el que pidió el PDF; quien no lo pidió queda anónimo, con su número.
 const respondioEtapa = (r, e) => e.preguntas.some((_, q) => r[`${e.id}_${q}`]);
@@ -457,7 +457,7 @@ function TallerRealcup({ onSinSesion }) {
 
 // ── SOLAPAS ──────────────────────────────────────────────
 function Solapas({ vista, ir, cantidades }) {
-  const items = [["diagnosticos", "Diagnósticos"], ["informe", "Informe consolidado"], ["tests", "Tests"], ["taller", "Taller REALCUP"]];
+  const items = [["diagnosticos", "Diagnósticos"], ["informe", "Informe consolidado"], ["tests", "Tests"], ["taller", "Talleres"]];
   return (
     <div role="tablist" aria-label="Secciones del panel" style={{ display: "flex", gap: 4, borderBottom: `1px solid ${LINE}`, marginBottom: 20, overflowX: "auto" }}>
       {items.map(([id, texto]) => {

@@ -7,6 +7,7 @@ import { diagnostico } from "../sala.js";
 import { Cabecera } from "./proyector.jsx";
 import { NIVELES } from "./Salud.jsx";
 import { Haz, posEtapa } from "./Haz.jsx";
+import { voz } from "../formato.js";
 
 const marco = { position: "absolute", inset: 0, padding: "52px 112px 44px", display: "flex", flexDirection: "column" };
 const personas = (datos) => datos.participantes.filter((f) => Object.keys(f.r).length).length;
@@ -41,7 +42,7 @@ export function ViajeSala({ datos }) {
         {dx.global != null && (
           <div style={{ display: "flex", gap: 56, alignItems: "flex-end" }}>
             <p style={{ lineHeight: 1 }}>
-              <span style={{ ...etiqueta, display: "block", color: "var(--apagado)" }}>La sala hoy</span>
+              <span style={{ ...etiqueta, display: "block", color: "var(--apagado)" }}>{voz(datos.codigo).Grupo} hoy</span>
               <b style={{ fontSize: 120, color: "var(--profundo)", letterSpacing: "-.04em" }}>{fmt1(dx.global)}</b>
             </p>
             {hayIdeas && (
@@ -54,7 +55,7 @@ export function ViajeSala({ datos }) {
         )}
       </div>
       <svg width={W} height={H + 50} viewBox={`0 0 ${W} ${H + 50}`} role="img" style={{ display: "block", marginTop: 44, overflow: "visible" }}
-        aria-label={`Puntaje de la sala por etapa: ${dx.etapas.map((e) => `${e.name} ${e.puntaje == null ? "sin respuestas" : fmt1(e.puntaje)}`).join(", ")}`}>
+        aria-label={`Puntaje ${voz(datos.codigo).delGrupo} por etapa: ${dx.etapas.map((e) => `${e.name} ${e.puntaje == null ? "sin respuestas" : fmt1(e.puntaje)}`).join(", ")}`}>
         {NIVELES.map((b, i) => (
           <g key={b.label}>
             <rect x={izq - 40} y={y(b.hasta)} width={W - izq + 40 - der + 40} height={y(b.desde) - y(b.hasta)} fill={i % 2 ? "#DCE9EB" : "#E3EEEF"} />
@@ -98,6 +99,7 @@ export function ViajeSala({ datos }) {
 // abre a los puntajes con las ideas elegidas (los pasos "El recorrido" y "Con las ideas" son el mismo
 // componente, para que el cambio se vea en movimiento).
 export function RecorridoSala({ datos, plan = false }) {
+  const v = voz(datos.codigo);
   const dx = diagnostico(datos.participantes, datos.elegidas);
   const puntajes = dx.etapas.map((e) => (plan ? e.conIdeas : e.puntaje));
   const caja = (activo, rotulo, valor) => (
@@ -112,11 +114,11 @@ export function RecorridoSala({ datos, plan = false }) {
       <div className="t-sube" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 40 }}>
         <h1 style={{ fontSize: 64, lineHeight: 1.05, fontWeight: 700, letterSpacing: "-.02em", color: "var(--profundo)" }}>
           El recorrido del aspirante<br />
-          <span className="t-cursiva" style={{ fontSize: 52, color: "var(--petroleo)", fontWeight: 400 }}>en las universidades de esta sala</span>
+          <span className="t-cursiva" style={{ fontSize: 52, color: "var(--petroleo)", fontWeight: 400 }}>{v.recorridoEn}</span>
         </h1>
         <div style={{ display: "flex", border: "1px solid var(--linea)", borderRadius: 14, overflow: "hidden" }}>
           {caja(!plan, "Hoy", dx.global)}
-          {caja(plan, "Con las ideas de la sala", dx.globalConIdeas)}
+          {caja(plan, `Con las ideas ${v.delGrupo}`, dx.globalConIdeas)}
         </div>
       </div>
       <div style={{ position: "relative", marginTop: 36 }}>
@@ -140,7 +142,7 @@ export function RecorridoSala({ datos, plan = false }) {
         })}
       </div>
       <p style={{ fontSize: 20, color: "var(--apagado)", marginTop: "auto" }}>
-        Ilustrativo: en cada etapa el haz se angosta según el puntaje de la sala. En gris, los aspirantes que quedan en el camino; en ámbar, los que llegan a inscribirse.
+        Ilustrativo: en cada etapa el haz se angosta según el puntaje {v.delGrupo}. En gris, los aspirantes que quedan en el camino; en ámbar, los que llegan a inscribirse.
       </p>
     </div>
   );
@@ -148,27 +150,29 @@ export function RecorridoSala({ datos, plan = false }) {
 
 // El informe: lo que le llega a cada asistente por email, con 4 páginas de ejemplo (datos de muestra,
 // public/taller/informe-*.png; se regeneran si cambia el PDF de netlify/lib/pdfTaller.js).
-const PAGINAS = [
-  { img: "/taller/informe-1.png", titulo: "Su mirada", texto: "Su puntaje en cada etapa al lado del de la sala" },
-  { img: "/taller/informe-2.png", titulo: "El recorrido", texto: "Según su mirada, la sala hoy y con las ideas" },
-  { img: "/taller/informe-3.png", titulo: "Qué mide cada etapa", texto: "Y qué implica para el camino del aspirante" },
-  { img: "/taller/informe-4.png", titulo: "Ideas para subir", texto: "Las de cada etapa, con las que eligió la sala" },
-];
+// En los talleres por institución, las páginas de ejemplo dicen «el equipo» (public/taller/equipo/).
+const paginas = (v) => [
+  { img: "informe-1.png", titulo: "Su mirada", texto: v.masivo ? "Su puntaje en cada etapa al lado del de la sala" : "Su puntaje en cada etapa y el promedio del equipo" },
+  { img: "informe-2.png", titulo: "El recorrido", texto: `Según su mirada, ${v.grupo} hoy y con las ideas` },
+  { img: "informe-3.png", titulo: "Qué mide cada etapa", texto: "Y qué implica para el camino del aspirante" },
+  { img: "informe-4.png", titulo: "Ideas para subir", texto: `Las de cada etapa, con las que eligió ${v.grupo}` },
+].map((p) => ({ ...p, img: `/taller/${v.masivo ? "" : "equipo/"}${p.img}` }));
 export function InformeSala({ datos }) {
+  const v = voz(datos.codigo);
   return (
     <div style={marco}>
       <Cabecera nombre={datos.nombre} derecha={`El informe · ${personas(datos)} personas`} />
       <div className="t-sube" style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginTop: 36 }}>
         <h1 style={{ fontSize: 64, lineHeight: 1.05, fontWeight: 700, letterSpacing: "-.02em", color: "var(--profundo)" }}>
           Lo que le llega por email<br />
-          <span className="t-cursiva" style={{ fontSize: 52, color: "var(--petroleo)", fontWeight: 400 }}>un PDF con su mirada y la de la sala</span>
+          <span className="t-cursiva" style={{ fontSize: 52, color: "var(--petroleo)", fontWeight: 400 }}>un PDF con su mirada y la {v.masivo ? "de la sala" : "del equipo"}</span>
         </h1>
         <p style={{ fontSize: 30, fontWeight: 700, color: "var(--profundo)", textAlign: "right", lineHeight: 1.3 }}>
-          Pídalo en su teléfono:<br /><span style={{ color: AMBAR_TEXTO }}>escriba su email</span>
+          Pídalo donde respondió:<br /><span style={{ color: AMBAR_TEXTO }}>escriba su email</span>
         </p>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 40, marginTop: 44 }}>
-        {PAGINAS.map((p, i) => (
+        {paginas(v).map((p, i) => (
           <figure key={p.img} className="t-sube" style={{ "--i": i + 1, margin: 0 }}>
             <img src={p.img} alt={`Página de ejemplo: ${p.titulo}`} style={{ display: "block", width: "100%", aspectRatio: "780 / 1104", objectFit: "cover", objectPosition: "top",
               borderRadius: 6, boxShadow: "0 1px 0 rgba(18,58,66,.08), 0 18px 40px rgba(18,58,66,.14)", background: "#fff" }} />
@@ -179,7 +183,7 @@ export function InformeSala({ datos }) {
           </figure>
         ))}
       </div>
-      <p style={{ fontSize: 18, color: "var(--apagado)", marginTop: "auto" }}>Páginas de ejemplo, con datos de muestra. Cada informe lleva la mirada de quien lo pide y los resultados de esta sala.</p>
+      <p style={{ fontSize: 18, color: "var(--apagado)", marginTop: "auto" }}>Páginas de ejemplo, con datos de muestra. Cada informe lleva la mirada de quien lo pide y los resultados {v.masivo ? "de esta sala" : "del equipo"}.</p>
     </div>
   );
 }
