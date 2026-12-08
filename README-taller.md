@@ -12,6 +12,17 @@ Versión en vivo del diagnóstico para el taller de Campus Latina en **REALCUP 2
 
 Son la sesión de código `REALCUP` con direcciones fijas, sin código que escribir (`EVENTO` en [src/taller/datos.js](src/taller/datos.js)). La primera vez que se abre `/realcup2026/expositor` pide crear la sesión: nombre y clave de los expositores. Hasta entonces, `/realcup2026` muestra "El taller todavía no empezó". Para ensayar, usar otras sesiones (`/f`): lo que se responde en `REALCUP` queda en la sesión del evento.
 
+## Los dos formatos
+
+| Formato | Cuándo | Cómo se llama al grupo | En el informe consolidado |
+|---|---|---|---|
+| **Por universidad** (el habitual) | Un taller con una sola universidad, casi siempre por Meet con la pantalla compartida | «el equipo»: la mirada colectiva de la universidad sobre sí misma | Toda la sesión cuenta como **una** institución, con el nombre de la sesión |
+| **Masivo** | Un evento con varias universidades en un salón (REALCUP) | «la sala»: cada uno responde por su propia universidad | Cada persona cuenta por la institución de su email |
+
+El formato sale del código de la sesión: los masivos están en `MASIVOS` de [src/taller/formato.js](src/taller/formato.js) (hoy, solo `REALCUP`) y todos los demás son por universidad. Para un taller masivo nuevo, sumar su código ahí antes del evento.
+
+**Crear la sesión de un taller por universidad:** abrir `diagnostico.campuslatina.com/f`, poner como nombre el de la universidad (por ejemplo «Universidad Católica de Honduras»), una clave propia y un código corto (por ejemplo `UNICAH`). Los participantes entran en `/s/<CÓDIGO>` desde el QR o el link que se pega en el chat del Meet, con el teléfono o la computadora; usted comparte `/f/<CÓDIGO>`.
+
 ## Las dos pantallas
 
 | Quién | Dirección | Para qué |

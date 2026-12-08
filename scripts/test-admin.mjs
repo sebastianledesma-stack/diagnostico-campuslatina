@@ -75,7 +75,7 @@ esperar("marcar cliente sin la migración", (await pedirCliente(cookie, { ids, e
 sinColumna = false;
 const pedirTaller = (cookie, q = "") => taller(new Request(`http://x/api/admin-taller${q}`, { headers: cookie ? { cookie } : {} }));
 const t1 = await (await pedirTaller(cookie)).json();
-esperar("taller: elige REALCUP", t1.sesion?.codigo, "REALCUP");
+esperar("taller: elige la más reciente real", t1.sesion?.codigo, "REALCUP");
 esperar("taller: email como id", t1.participantes.map((p) => p.email || `#${p.orden}`).join(","), "a@x.edu,#2");
 esperar("taller: sin ids internos", JSON.stringify(t1).includes('"p1"') || JSON.stringify(t1).includes('"s2"'), false);
 esperar("taller sin cookie", (await pedirTaller(null)).status, 401);

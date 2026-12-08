@@ -6,6 +6,7 @@ import { ETAPAS_DATA } from "../data/etapas.js";
 import { NIVEL_DESC, AUTORIDAD } from "../data/textos.js";
 import { calcGlobal, getNivel, fmt1 } from "./scoring.js";
 import { campo, escalon, esc } from "./informePdf.js";
+import { esMasivo } from "../taller/formato.js";
 
 const TINTA = "#0A2329", PETROLEO = "#0B6470", AGUA = "#7FD6DE", AMBAR = "#F08C1A", AMBAR_LUZ = "#FFAE4A", AMBAR_CLARO = "#FFCF8A", GRIS = "#4D6166", LINEA = "#D5E3E5", BRUMA = "#EAF3F4", SLATE = "#A9C2C6";
 // Escala de petróleo de claro a oscuro: niveles (Inicial → Avanzado) y respuestas (A → D). Nunca rojo ni ámbar.
@@ -59,9 +60,12 @@ export function dominioInstitucional(email) {
 }
 const paisDeDominio = (d) => TLD_PAIS[d.split(".").pop()] || "";
 
-// Una persona del taller con las 28 respuestas, con la forma de una fila de diagnóstico.
+// Una persona del taller con las 28 respuestas, con la forma de una fila de diagnóstico. En un taller por
+// institución (formato.js) todos responden por la misma universidad: la fila lleva el nombre de la sesión
+// y la marca `grupo`, con la que se juntan en una sola institución.
 const filaTaller = (p) => ({
-  id: `taller:${p.sesion}:${p.id}`, origen: "taller", sesion: p.sesion, universidad: "", pais: "",
+  id: `taller:${p.sesion}:${p.id}`, origen: "taller", sesion: p.sesion,
+  universidad: esMasivo(p.sesion) ? "" : p.sesionNombre || "", pais: "", grupo: esMasivo(p.sesion) ? "" : `t:${p.sesion}`,
   email: p.email || "", respuestas: p.respuestas, created_at: p.creado_at, estado: "completo",
 });
 
@@ -100,8 +104,9 @@ function institucion(miembros) {
 
 // Completos del período, sin los marcados como test, de la web y del taller (sesiones reales). Cada
 // institución cuenta una sola vez: se juntan los diagnósticos con el mismo dominio de mail institucional
-// o el mismo nombre y país, y se promedian sus respuestas. Las personas del taller sin mail institucional
-// no se pueden asociar a ninguna institución: cuentan cada una por separado.
+// o el mismo nombre y país, y se promedian sus respuestas. Un taller por institución cuenta como una sola.
+// En un taller masivo, las personas sin mail institucional no se pueden asociar a ninguna institución:
+// cuentan cada una por separado.
 export function baseConsolidado(rows, { desde, hasta } = {}, taller = []) {
   const d = desde ? new Date(`${desde}T00:00:00`) : null;
   const h = hasta ? new Date(`${hasta}T23:59:59.999`) : null;
@@ -117,7 +122,7 @@ export function baseConsolidado(rows, { desde, hasta } = {}, taller = []) {
   const vistas = new Map();
   todos.forEach((r, i) => {
     const dom = dominioInstitucional(r.email);
-    [dom && `d:${dom}`, normalizar(r.universidad) && `n:${claveInstitucion(r)}`].filter(Boolean).forEach((k) => {
+    [r.grupo, dom && `d:${dom}`, normalizar(r.universidad) && `n:${claveInstitucion(r)}`].filter(Boolean).forEach((k) => {
       if (vistas.has(k)) padre[raiz(i)] = raiz(vistas.get(k));
       else vistas.set(k, i);
     });

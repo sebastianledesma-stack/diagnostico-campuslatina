@@ -8,7 +8,8 @@ import * as api from "../api.js";
 import { useParticipante } from "../useParticipante.js";
 import { Logo, Red, SinSesion } from "../componentes.jsx";
 import { ResultadosEtapa, DiagnosticoSala } from "../vistas/ResultadosCelular.jsx";
-import { CONSIGNA, CONSIGNA_TITULO, ETAPAS_DATA } from "../datos.js";
+import { CONSIGNA_TITULO, ETAPAS_DATA } from "../datos.js";
+import { voz } from "../formato.js";
 
 export default function Participante({ codigo: fijo }) {
   const params = useParams();
@@ -37,8 +38,8 @@ export default function Participante({ codigo: fijo }) {
     const listo = p.res && (fase === "cierre" ? p.res.reveladas.length === 7 : p.res.reveladas.includes(etapa));
     if (!listo) return <Oscura nombre={est.nombre} sinRed={p.sinRed}><Titulo>Mire la pantalla</Titulo></Oscura>;
     return fase === "cierre"
-      ? <DiagnosticoSala res={p.res} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} email={p.email} enviado={p.enviado} pedirInforme={p.pedirInforme} />
-      : <ResultadosEtapa res={p.res} etapa={etapa} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} />;
+      ? <DiagnosticoSala codigo={codigo} res={p.res} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} email={p.email} enviado={p.enviado} pedirInforme={p.pedirInforme} />
+      : <ResultadosEtapa codigo={codigo} res={p.res} etapa={etapa} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} />;
   }
   return <Espera est={est} sinRed={p.sinRed} />;
 }
@@ -62,11 +63,11 @@ function Oscura({ nombre, sinRed = false, children }) {
 
 const Titulo = ({ children }) => <h1 className="t-sube" style={{ fontSize: 30, lineHeight: 1.2, fontWeight: 700 }}>{children}</h1>;
 
-function Consigna() {
+function Consigna({ codigo }) {
   return (
     <div className="t-sube" style={{ "--i": 2, marginTop: 32, padding: 20, borderRadius: 14, background: "rgba(127,214,222,.1)", border: "1px solid rgba(127,214,222,.3)" }}>
       <p className="t-etiqueta" style={{ color: "var(--agua)" }}>Cómo responder</p>
-      <p style={{ fontSize: 19, lineHeight: 1.45, marginTop: 8 }}><strong>{CONSIGNA_TITULO}</strong> {CONSIGNA}</p>
+      <p style={{ fontSize: 19, lineHeight: 1.45, marginTop: 8 }}><strong>{CONSIGNA_TITULO}</strong> {voz(codigo).consigna}</p>
     </div>
   );
 }
@@ -78,8 +79,8 @@ function Espera({ est, sinRed }) {
       <p className="t-etiqueta" style={{ color: "var(--agua)" }}>Diagnóstico colectivo</p>
       <Titulo>{proxima <= 7 ? `Enseguida se abre la etapa ${proxima}` : "Enseguida vemos el resultado final"}</Titulo>
       {proxima <= 7 && <p className="t-sube" style={{ "--i": 1, color: "var(--pizarra)", fontSize: 17, marginTop: 12 }}>{ETAPAS_DATA[proxima - 1].name}: {ETAPAS_DATA[proxima - 1].pregunta}</p>}
-      <Consigna />
-      <p style={{ color: "var(--pizarra)", fontSize: 15, marginTop: 24 }}>Puede dejar el teléfono sobre la mesa: cuando se abra la etapa, las preguntas aparecen acá.</p>
+      <Consigna codigo={est.codigo} />
+      <p style={{ color: "var(--pizarra)", fontSize: 15, marginTop: 24 }}>{voz(est.codigo).esperar}</p>
     </Oscura>
   );
 }
@@ -100,7 +101,7 @@ function Etapa({ est, respuestas, responder, pendientes, sinRed }) {
       <Oscura nombre={est.nombre} sinRed={sinRed}>
         <p className="t-etiqueta" style={{ color: "var(--agua)" }}>Etapa 1 de 7 · {e.name}</p>
         <Titulo>Antes de empezar</Titulo>
-        <Consigna />
+        <Consigna codigo={est.codigo} />
         <button className="t-boton" style={{ marginTop: 28, background: "var(--agua)", color: "var(--noche)" }} onClick={() => setPaso(0)}>Empezar</button>
       </Oscura>
     );
@@ -112,7 +113,7 @@ function Etapa({ est, respuestas, responder, pendientes, sinRed }) {
         <div className="t-sube" aria-hidden="true" style={{ width: 56, height: 56, borderRadius: "50%", background: "var(--agua)", display: "grid", placeItems: "center", marginBottom: 20 }}>
           <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--noche)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
         </div>
-        <Titulo>Listo. Los resultados se verán en la pantalla.</Titulo>
+        <Titulo>Listo. Los resultados se verán en {voz(est.codigo).pantalla}.</Titulo>
         <p className="t-sube" style={{ "--i": 1, color: "var(--pizarra)", fontSize: 17, marginTop: 14 }}>
           {pendientes > 0
             ? sinRed ? "Sin conexión: sus respuestas se envían solas cuando vuelva la señal." : "Guardando sus respuestas…"

@@ -5,11 +5,12 @@ import { useNavigate } from "react-router-dom";
 import * as api from "../api.js";
 import { Logo } from "../componentes.jsx";
 import { guardarClave, claveAlAzar } from "../claves.js";
-import { EVENTO_POR_DEFECTO, HERRAMIENTA, rutaAsistente, rutaExpositor } from "../datos.js";
+import { HERRAMIENTA, rutaAsistente, rutaExpositor } from "../datos.js";
+import { esMasivo } from "../formato.js";
 
 export default function Crear({ evento, alCrear }) {
   const nav = useNavigate();
-  const [f, setF] = useState(() => ({ nombre: evento?.nombre || EVENTO_POR_DEFECTO, clave: claveAlAzar(), codigo: evento?.codigo || "", demo: false }));
+  const [f, setF] = useState(() => ({ nombre: evento?.nombre || "", clave: claveAlAzar(), codigo: evento?.codigo || "", demo: false }));
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [existente, setExistente] = useState("");
@@ -47,8 +48,10 @@ export default function Crear({ evento, alCrear }) {
 
         <form className="t-tarjeta t-sube" onSubmit={crear}>
           <label className="t-label" htmlFor="nombre">Nombre del evento</label>
-          <input id="nombre" className="t-campo" value={f.nombre} onChange={campo("nombre")} maxLength={120} />
-          <p className="t-ayuda">Aparece en la pantalla del salón y en los teléfonos.</p>
+          <input id="nombre" className="t-campo" value={f.nombre} onChange={campo("nombre")} maxLength={120} placeholder="Por ejemplo, Universidad Católica de Honduras" />
+          <p className="t-ayuda">{evento || esMasivo(f.codigo)
+            ? "Aparece en la pantalla y en los teléfonos."
+            : "Taller de una universidad: todos responden por ella y el resultado es la mirada del equipo. Use su nombre: aparece en la pantalla, en los teléfonos y en el informe consolidado."}</p>
 
           <label className="t-label" htmlFor="clave" style={{ marginTop: 20 }}>Clave de los expositores</label>
           <input id="clave" className="t-campo" value={f.clave} onChange={campo("clave")} autoComplete="off" autoCapitalize="none" spellCheck={false} />
