@@ -32,16 +32,16 @@ export default function Participante({ codigo: fijo }) {
 
   const { fase, etapa } = est;
   if (fase === "abierta") {
-    return <Etapa key={etapa} est={est} respuestas={p.respuestas} responder={p.responder} pendientes={p.pendientes} sinRed={p.sinRed} />;
+    return <Etapa key={etapa} est={est} respuestas={p.respuestas} responder={p.responder} pendientes={p.pendientes} sinRed={p.sinRed} noGuarda={p.noGuarda} />;
   }
   if (fase === "resultados" || fase === "cierre") {
     const listo = p.res && (fase === "cierre" ? p.res.reveladas.length === 7 : p.res.reveladas.includes(etapa));
-    if (!listo) return <Oscura nombre={est.nombre} sinRed={p.sinRed}><Titulo>Mire la pantalla</Titulo></Oscura>;
+    if (!listo) return <Oscura nombre={est.nombre} sinRed={p.sinRed}><Titulo>Mire la pantalla</Titulo>{p.noGuarda && <NoGuarda />}</Oscura>;
     return fase === "cierre"
       ? <DiagnosticoSala codigo={codigo} res={p.res} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} email={p.email} enviado={p.enviado} pedirInforme={p.pedirInforme} />
       : <ResultadosEtapa codigo={codigo} res={p.res} etapa={etapa} mias={p.respuestas} nombre={est.nombre} sinRed={p.sinRed} />;
   }
-  return <Espera est={est} sinRed={p.sinRed} />;
+  return <Espera est={est} sinRed={p.sinRed} noGuarda={p.noGuarda} />;
 }
 
 // ── Pantallas oscuras
@@ -63,6 +63,18 @@ function Oscura({ nombre, sinRed = false, children }) {
 
 const Titulo = ({ children }) => <h1 className="t-sube" style={{ fontSize: 30, lineHeight: 1.2, fontWeight: 700 }}>{children}</h1>;
 
+// Si el navegador no recuerda al participante (ventana privada, almacenamiento bloqueado, el navegador
+// interno de otra app), al cerrar la pestaña y volver aparece como otra persona: se lo avisamos.
+function NoGuarda() {
+  return (
+    <div role="status" className="t-sube" style={{ marginTop: 24, padding: 16, borderRadius: 14, background: "rgba(240,140,26,.14)", border: "1px solid rgba(240,140,26,.5)" }}>
+      <p style={{ fontSize: 16, lineHeight: 1.45 }}>
+        <strong>Deje esta pestaña abierta hasta el final del taller.</strong> Su navegador no guarda su avance: si la cierra y vuelve a entrar, empieza de cero como otra persona.
+      </p>
+    </div>
+  );
+}
+
 function Consigna({ codigo }) {
   return (
     <div className="t-sube" style={{ "--i": 2, marginTop: 32, padding: 20, borderRadius: 14, background: "rgba(127,214,222,.1)", border: "1px solid rgba(127,214,222,.3)" }}>
@@ -72,7 +84,7 @@ function Consigna({ codigo }) {
   );
 }
 
-function Espera({ est, sinRed }) {
+function Espera({ est, sinRed, noGuarda }) {
   const proxima = est.etapa + 1;
   return (
     <Oscura nombre={est.nombre} sinRed={sinRed}>
@@ -81,13 +93,14 @@ function Espera({ est, sinRed }) {
       {proxima <= 7 && <p className="t-sube" style={{ "--i": 1, color: "var(--pizarra)", fontSize: 17, marginTop: 12 }}>{ETAPAS_DATA[proxima - 1].name}: {ETAPAS_DATA[proxima - 1].pregunta}</p>}
       <Consigna codigo={est.codigo} />
       <p style={{ color: "var(--pizarra)", fontSize: 15, marginTop: 24 }}>{voz(est.codigo).esperar}</p>
+      {noGuarda && <NoGuarda />}
     </Oscura>
   );
 }
 
 // ── Etapa abierta: una pregunta por pantalla, con barra de progreso.
 
-function Etapa({ est, respuestas, responder, pendientes, sinRed }) {
+function Etapa({ est, respuestas, responder, pendientes, sinRed, noGuarda }) {
   const e = ETAPAS_DATA[est.etapa - 1];
   const claveDe = (q) => `${e.id}_${q}`;
   const primera = e.preguntas.findIndex((_, q) => !respuestas[claveDe(q)]);
@@ -102,6 +115,7 @@ function Etapa({ est, respuestas, responder, pendientes, sinRed }) {
         <p className="t-etiqueta" style={{ color: "var(--agua)" }}>Etapa 1 de 7 · {e.name}</p>
         <Titulo>Antes de empezar</Titulo>
         <Consigna codigo={est.codigo} />
+        {noGuarda && <NoGuarda />}
         <button className="t-boton" style={{ marginTop: 28, background: "var(--agua)", color: "var(--noche)" }} onClick={() => setPaso(0)}>Empezar</button>
       </Oscura>
     );
@@ -119,6 +133,7 @@ function Etapa({ est, respuestas, responder, pendientes, sinRed }) {
             ? sinRed ? "Sin conexión: sus respuestas se envían solas cuando vuelva la señal." : "Guardando sus respuestas…"
             : "Sus respuestas ya están guardadas."}
         </p>
+        {noGuarda && <NoGuarda />}
       </Oscura>
     );
   }
