@@ -18,13 +18,38 @@ function uuid() {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
+// El id también va en una cookie: si el navegador pierde o bloquea localStorage pero conserva las
+// cookies, quien vuelve a entrar sigue siendo la misma persona (y no aparece como otra en el panel).
+const DIAS_COOKIE = 30;
+function leerCookie(codigo) {
+  try {
+    const m = document.cookie.match(new RegExp(`(?:^|; )${KEY(codigo)}=([0-9a-f-]{36})(?:;|$)`));
+    return m ? m[1] : "";
+  } catch { return ""; }
+}
+function guardarCookie(codigo, id) {
+  try {
+    const segura = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${KEY(codigo)}=${id}; Max-Age=${DIAS_COOKIE * 86400}; Path=/; SameSite=Lax${segura}`;
+  } catch { /* sin cookies */ }
+}
+
 function leerLocal(codigo) {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY(codigo)) || "null"); } catch { /* sin acceso: se arranca de cero */ }
-  return { id: d?.id || uuid(), cola: d?.cola || {}, email: d?.email || "", enviado: d?.enviado || "" };
+  return { id: d?.id || leerCookie(codigo) || uuid(), cola: d?.cola || {}, email: d?.email || "", enviado: d?.enviado || "" };
 }
 function guardarLocal(codigo, d) {
   try { localStorage.setItem(KEY(codigo), JSON.stringify(d)); } catch { /* modo privado: vale solo esta pestaña */ }
+  guardarCookie(codigo, d.id);
+}
+
+// ¿El navegador recuerda al participante si cierra la pestaña y vuelve? Basta con que lo guarde en
+// uno de los dos lugares. Si no lo guarda en ninguno, el teléfono avisa que no cierre la pestaña.
+function recuerda(codigo, id) {
+  let local = false;
+  try { local = JSON.parse(localStorage.getItem(KEY(codigo)) || "null")?.id === id; } catch { /* bloqueado */ }
+  return local || leerCookie(codigo) === id;
 }
 
 export function useParticipante(codigo) {
@@ -34,6 +59,7 @@ export function useParticipante(codigo) {
     // El id se guarda apenas se genera: si el teléfono recarga antes de responder, sigue siendo la misma persona.
     guardarLocal(codigo, local.current);
   }
+  const [noGuarda] = useState(() => !recuerda(codigo, local.current.id));
   const [, render] = useReducer((x) => x + 1, 0);
   const [est, setEst] = useState(null);
   const [res, setRes] = useState(null);
@@ -140,7 +166,7 @@ export function useParticipante(codigo) {
 
   const cola = local.current.cola;
   return {
-    est, res, error, sinRed, perdidas,
+    est, res, error, sinRed, perdidas, noGuarda,
     respuestas: { ...(est?.mias || {}), ...cola },
     pendientes: Object.keys(cola).length,
     email: local.current.email,

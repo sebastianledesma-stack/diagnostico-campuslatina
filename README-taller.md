@@ -23,6 +23,8 @@ El formato sale del código de la sesión: los masivos están en `MASIVOS` de [s
 
 **Crear la sesión de un taller por universidad:** abrir `diagnostico.campuslatina.com/f`, poner como nombre el de la universidad (por ejemplo «Universidad Católica de Honduras»), una clave propia y un código corto (por ejemplo `UNICAH`). Los participantes entran en `/s/<CÓDIGO>` desde el QR o el link que se pega en el chat del Meet, con el teléfono o la computadora; usted comparte `/f/<CÓDIGO>`.
 
+**Al empezar, pedir que abran el link una sola vez y dejen esa pestaña abierta hasta el final.** Cada participante se reconoce por lo que guarda su navegador. Quien vuelve al chat del Meet y abre el link de nuevo en cada etapa sigue siendo la misma persona solo si su navegador conserva ese dato. Con una ventana privada, un navegador que bloquea el almacenamiento o el navegador interno de otra app, aparece como alguien nuevo en cada etapa y en el panel figura repartido en varias filas «Sin email» con una etapa cada una. En el taller de UNICAH (9/12/2026) pasó así. Cuando el navegador no guarda nada, el teléfono muestra el aviso «Deje esta pestaña abierta hasta el final del taller».
+
 ## Las dos pantallas
 
 | Quién | Dirección | Para qué |
