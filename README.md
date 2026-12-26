@@ -26,7 +26,7 @@ Browser (/)                         Netlify Function /api/notify                
 
 - El navegador **solo puede INSERTAR** (RLS). No puede leer diagnósticos, ni siquiera el suyo; por eso el `id` se genera en el cliente.
 - `/api/notify` recibe **solo el id**. El destinatario sale de la base, así que el endpoint no sirve para mandar mails a terceros. Solo notifica diagnósticos creados en los últimos 30 minutos y usa claves de idempotencia de Resend para no duplicar envíos.
-- `/admin` se abre con una clave compartida (`ADMIN_CLAVE`). `/api/admin-login` la compara y deja una cookie de sesión HttpOnly, firmada con la clave, que vence a los 30 días; `/api/admin-data` y `/api/admin-test` la validan y recién ahí usan la service key. Cambiar la clave cierra todas las sesiones.
+- `/admin` se abre con una clave compartida (`ADMIN_CLAVE`). `/api/admin-login` la compara y deja una cookie de sesión HttpOnly, firmada con la clave, que vence a las 24 horas; `/api/admin-data` y `/api/admin-test` la validan y recién ahí usan la service key. Cambiar la clave cierra todas las sesiones.
 
 ## Estructura
 
@@ -111,5 +111,5 @@ node scripts/test-admin-data.mjs            # auth, allowlist y paginación del 
 ## Pendiente / decisiones abiertas
 - **WhatsApp**: descartado por ahora; la notificación interna va por mail. Para sumarlo después alcanza con agregar un envío en `netlify/functions/notify.mjs`, en paralelo a los mails.
 - **Tasa de completitud** del dashboard: requiere registrar cuándo se *empieza* el test (hoy solo se guarda al terminar).
-- **Abuso**: el INSERT es público por diseño (leadmagnet). Si aparecen envíos automatizados, conviene agregar Cloudflare Turnstile antes del INSERT y validarlo en `/api/notify`.
+- **Abuso**: hay límites por IP (`rateLimit` de las functions; el plan Pro de Netlify admite 5 reglas por proyecto y se usan las 5) y topes diarios de mails (`netlify/lib/antiabuso.js`, variables `MAX_MAILS_DIA` y `MAX_INFORMES_TALLER_DIA`). Antes de un evento grande, revisar esos topes. Falta sumar Cloudflare Turnstile.
 - El botón "Descargar PDF" del informe online sigue usando la versión imprimible del navegador (`window.print`). El PDF del mail se genera en el servidor.

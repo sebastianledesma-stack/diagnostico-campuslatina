@@ -270,13 +270,12 @@ export function mailEnCurso(d, { link }) {
 }
 
 // Invitación a un colega para completar algunas etapas.
-export function mailInvitacion(d, { link, invitado, de, etapas, mensaje }) {
+export function mailInvitacion(d, { link, invitado, de, etapas }) {
   const nombres = etapas.map((id) => ETAPAS_DATA.find((e) => e.id === id)?.name).filter(Boolean);
   const lista = nombres.length ? nombres.join(", ") : "algunas etapas";
   const parrafos = [
     `Hola ${esc(String(invitado || "").trim().split(/\s+/)[0])},`,
     `<strong>${esc(de)}</strong> está haciendo el diagnóstico del proceso de inscripción de <strong>${esc(d.universidad)}</strong> y le pidió que complete: <strong>${esc(lista)}</strong>.`,
-    mensaje ? `<span style="font-family:${SERIF};font-style:italic;font-size:18px;color:${TINTA};">“${esc(mensaje)}”</span>` : "",
     `Son 4 preguntas por etapa, de opción múltiple: unos 2 minutos cada una. Elija la opción que describe cómo funciona hoy, no cómo le gustaría que funcionara.`,
   ].filter(Boolean);
   return {

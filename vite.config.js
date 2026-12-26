@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 // con las variables de .env.local. Los mails NO se envían: se muestran en la consola (MAIL_SOLO_LOG).
 function apiLocal() {
   const rutas = [
-    [/^\/api\/diagnostico$/, "diagnostico", () => ({})],
+    [/^\/api\/diagnostico$/, "diagnostico-crear", () => ({})],
     [/^\/api\/d\/([^/]+)(?:\/([^/]+))?$/, "diagnostico", (m) => ({ clave: m[1], accion: m[2] })],
     [/^\/api\/(notify|guardar|admin-data|admin-test|admin-cliente|admin-taller|admin-login|admin-logout)$/, null, () => ({})],
     // Con `npm run taller:local` el informe lo atiende la base local (scripts/taller-local.mjs).

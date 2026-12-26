@@ -12,6 +12,9 @@ export const env = {
   // Link público para agendar la reunión de 45 min (Google Calendar, Calendly…).
   // Sin él, el botón abre un mail a CONTACT_EMAIL pidiendo la reunión.
   AGENDA_URL: process.env.AGENDA_URL || process.env.VITE_AGENDA_URL || "",
+  // Topes de mails en 24 h (netlify/lib/antiabuso.js). Subirlos antes de un evento grande.
+  MAX_MAILS_DIA: Number(process.env.MAX_MAILS_DIA) || 300,
+  MAX_INFORMES_TALLER_DIA: Number(process.env.MAX_INFORMES_TALLER_DIA) || 700,
   // Clave compartida para entrar a /admin (la cambia quien administra el sitio; cambiarla cierra las sesiones).
   ADMIN_CLAVE: process.env.ADMIN_CLAVE || "",
 };

@@ -15,4 +15,7 @@ export default async (req) => {
   return json({ ok: true }, 200, { "Set-Cookie": cookieSesion() });
 };
 
-export const config = { path: "/api/admin-login" };
+export const config = {
+  path: "/api/admin-login",
+  rateLimit: { windowLimit: 10, windowSize: 180, aggregateBy: ["ip", "domain"] },
+};

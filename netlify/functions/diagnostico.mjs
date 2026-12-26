@@ -1,5 +1,5 @@
 // API del diagnóstico colaborativo. El link secreto /d/<clave> es la única credencial.
-//   POST /api/diagnostico               crea el diagnóstico (datos del formulario) → { clave }
+//   POST /api/diagnostico               crea el diagnóstico (ver diagnostico-crear.mjs) → { clave }
 //   GET  /api/d/<clave>                 estado, respuestas y quién respondió cada etapa
 //   POST /api/d/<clave>/etapa           guarda las 4 respuestas de una etapa
 //   POST /api/d/<clave>/invitar         invita a un colega a completar algunas etapas
@@ -12,6 +12,7 @@ import {
   LETRAS, EMAIL, texto, nuevaClave, hashClave, nuevoId, linkDe,
   buscarPorClave, etapasCompletas, vistaPublica, notificar,
 } from "../lib/diagnostico.js";
+import { demasiadosConEseEmail, hayCupoDeMails, tieneLink } from "../lib/antiabuso.js";
 import { ETAPAS_DATA } from "../../src/data/etapas.js";
 import { calcResultados } from "../../src/lib/scoring.js";
 import { esRangoValido, esMetaValida, esTarget } from "../../src/data/calificacion.js";
@@ -21,8 +22,6 @@ const ETAPAS = new Map(ETAPAS_DATA.map((e) => [e.id, e]));
 export default async (req, context) => {
   try {
     const { clave, accion } = context.params || {};
-    if (!clave) return req.method === "POST" ? await crear(req) : json({ error: "Método no permitido" }, 405);
-
     const d = await buscarPorClave(clave);
     if (!d) return json({ error: "Diagnóstico no encontrado" }, 404);
 
@@ -39,7 +38,7 @@ export default async (req, context) => {
   }
 };
 
-async function crear(req) {
+export async function crear(req) {
   const b = await req.json().catch(() => ({}));
   const row = {
     universidad: texto(b.universidad, 200),
@@ -55,6 +54,10 @@ async function crear(req) {
     || !esRangoValido(row.alumnos_actuales) || !esMetaValida(row.alumnos_meta)) {
     return json({ error: "Datos incompletos" }, 400);
   }
+  if (tieneLink(row.universidad, row.pais, row.nombre, row.cargo)) return json({ error: "Escriba el nombre y la universidad sin links" }, 400);
+  if (await demasiadosConEseEmail(row.email)) {
+    return json({ error: "Ya se iniciaron varios diagnósticos con este correo. Use el link que le enviamos o intente mañana." }, 429);
+  }
   const clave = nuevaClave();
   const nuevo = {
     ...row,
@@ -69,7 +72,7 @@ async function crear(req) {
     return json({ error: "Error de base de datos" }, 500);
   }
   // Link para retomar o compartir; si falla el mail, el diagnóstico sigue igual.
-  await enviarMail({ to: data.email, ...mailEnCurso(data, { link: linkDe(clave) }) }, { idempotencyKey: `en-curso/${data.id}` });
+  if (await hayCupoDeMails()) await enviarMail({ to: data.email, ...mailEnCurso(data, { link: linkDe(clave) }) }, { idempotencyKey: `en-curso/${data.id}` });
   return json({ clave, ...vistaPublica(data) });
 }
 
@@ -105,7 +108,11 @@ async function invitar(d, clave, b) {
     at: new Date().toISOString(),
   };
   if (!colaborador.nombre || !EMAIL.test(colaborador.email)) return json({ error: "Nombre y mail del colega" }, 400);
+  const de = texto(b.de, 100) || d.nombre;
+  if (tieneLink(colaborador.nombre, de)) return json({ error: "Escriba los nombres sin links" }, 400);
   if ((d.colaboradores || []).some((c) => c.email === colaborador.email)) return json({ error: "Ese colega ya fue invitado" }, 409);
+
+  if (!(await hayCupoDeMails())) return json({ error: "No podemos enviar invitaciones en este momento. Comparta el link del diagnóstico con su colega." }, 429);
 
   const { data, error } = await supabaseAdmin().rpc("agregar_colaborador", { p_clave_hash: hashClave(clave), p_colaborador: colaborador });
   if (error) {
@@ -120,9 +127,8 @@ async function invitar(d, clave, b) {
     ...mailInvitacion(d, {
       link: linkDe(clave, `?inv=${colaborador.id}`),
       invitado: colaborador.nombre,
-      de: texto(b.de, 100) || d.nombre,
+      de,
       etapas: colaborador.etapas,
-      mensaje: texto(b.mensaje, 300),
     }),
   }, { idempotencyKey: `invitacion/${d.id}/${colaborador.id}` });
   return json({ ...vistaPublica(data[0]), invitacion_enviada: enviado });
@@ -148,4 +154,4 @@ async function finalizar(d, clave) {
   return json({ ...vistaPublica({ ...d, mail_enviado: envio.mail_enviado }), envio: envio.mail_enviado ? "enviado" : "error" });
 }
 
-export const config = { path: ["/api/diagnostico", "/api/d/:clave", "/api/d/:clave/:accion"] };
+export const config = { path: ["/api/d/:clave", "/api/d/:clave/:accion"] };

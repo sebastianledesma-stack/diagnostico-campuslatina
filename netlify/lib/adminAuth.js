@@ -1,11 +1,11 @@
 // Acceso al panel con una clave compartida (ADMIN_CLAVE). Al ingresar, /api/admin-login deja una
-// cookie HttpOnly firmada con esa clave que vence a los 30 días; cambiar la clave cierra todas las sesiones.
+// cookie HttpOnly firmada con esa clave que vence a las 24 horas; cambiar la clave cierra todas las sesiones.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { env, json } from "./env.js";
 import { supabaseAdmin } from "./supabaseAdmin.js";
 
 const COOKIE = "cl_admin";
-const DURACION = 30 * 24 * 3600; // segundos
+const DURACION = 24 * 3600; // segundos
 
 const firmar = (datos) => createHmac("sha256", env.ADMIN_CLAVE).update(datos).digest("base64url");
 // Comparación en tiempo constante (sobre los hashes, para que el largo tampoco se filtre).

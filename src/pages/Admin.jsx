@@ -24,7 +24,7 @@ const pareceTest = (r) => /@(campuslatina|campusargentina)\.com$/i.test(r.email 
 const fmtFechaHora = (iso) => new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 // ── ACCESO ───────────────────────────────────────────────
-// Una clave compartida: /api/admin-login la valida y deja una cookie de sesión (HttpOnly) por 30 días.
+// Una clave compartida: /api/admin-login la valida y deja una cookie de sesión (HttpOnly) por 24 horas.
 function Shell({ children, onLogout }) {
   return (
     <div style={{ minHeight: "100vh", background: CREAM, fontFamily: "'Schibsted Grotesk',sans-serif", color: NAVY }}>

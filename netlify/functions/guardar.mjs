@@ -5,6 +5,7 @@
 // arrancan en false. Después el navegador llama a /api/notify como siempre.
 import { json } from "../lib/env.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
+import { tieneLink } from "../lib/antiabuso.js";
 import { calcResultados } from "../../src/lib/scoring.js";
 import { ETAPAS_DATA } from "../../src/data/etapas.js";
 
@@ -39,6 +40,8 @@ export default async (req) => {
     return json({ error: "Datos incompletos" }, 400);
   }
 
+  if (tieneLink(row.universidad, row.pais, row.nombre, row.cargo)) return json({ error: "Escriba el nombre y la universidad sin links" }, 400);
+
   const { error } = await supabaseAdmin().from("diagnosticos").insert(row);
   // 23505: la fila ya existe (el INSERT del navegador llegó aunque su respuesta se perdió).
   if (error && error.code !== "23505") {
@@ -48,4 +51,7 @@ export default async (req) => {
   return json({ ok: true });
 };
 
-export const config = { path: "/api/guardar" };
+export const config = {
+  path: "/api/guardar",
+  rateLimit: { windowLimit: 20, windowSize: 180, aggregateBy: ["ip", "domain"] },
+};
