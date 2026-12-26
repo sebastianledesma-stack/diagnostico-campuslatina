@@ -6,6 +6,7 @@
 // Recibe solo el id (no el email) para que nadie pueda usar el endpoint para mandar mails a terceros.
 import { json } from "../lib/env.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
+import { demasiadosConEseEmail, tieneLink } from "../lib/antiabuso.js";
 import { notificar } from "../lib/diagnostico.js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,8 +30,13 @@ export default async (req) => {
   if (d.mail_enviado && d.notif_enviada) return json({ ok: true, mail_enviado: true, notif_enviada: true });
   if (Date.now() - new Date(d.created_at).getTime() > VENTANA_MS) return json({ error: "Diagnóstico vencido para notificar" }, 410);
 
+  if (tieneLink(d.universidad, d.nombre, d.cargo) || (await demasiadosConEseEmail(d.email))) return json({ error: "No se puede notificar este diagnóstico" }, 429);
+
   const r = await notificar(d);
   return json({ ok: r.mail_enviado && r.notif_enviada, ...r }, r.mail_enviado ? 200 : 502);
 };
 
-export const config = { path: "/api/notify" };
+export const config = {
+  path: "/api/notify",
+  rateLimit: { windowLimit: 20, windowSize: 180, aggregateBy: ["ip", "domain"] },
+};

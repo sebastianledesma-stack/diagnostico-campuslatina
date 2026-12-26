@@ -4,12 +4,14 @@
 import { json } from "../lib/env.js";
 import { supabaseAdmin } from "../lib/supabaseAdmin.js";
 import { enviarMail } from "../lib/mailer.js";
+import { hayCupoDeTaller } from "../lib/antiabuso.js";
 import { procesarInforme } from "../lib/tallerInforme.js";
 
 export default async (req) => {
   if (req.method !== "POST") return json({ message: "Método no permitido" }, 405);
   const body = await req.json().catch(() => ({}));
   const db = supabaseAdmin();
+  if (!(await hayCupoDeTaller(db))) return json({ message: "demasiados_envios" }, 429);
   const llamar = async (fn, args) => {
     const { data, error } = await db.rpc(fn, args);
     if (error) throw new Error(error.message);
@@ -27,4 +29,8 @@ export default async (req) => {
   return json(r.cuerpo, r.status);
 };
 
-export const config = { path: "/api/taller/informe" };
+// Límite amplio a propósito: en un taller toda la sala pide el informe a la vez desde el mismo wifi.
+export const config = {
+  path: "/api/taller/informe",
+  rateLimit: { windowLimit: 300, windowSize: 180, aggregateBy: ["ip", "domain"] },
+};

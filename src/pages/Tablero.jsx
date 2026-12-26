@@ -149,7 +149,7 @@ function Ventana({ titulo, onCerrar, children }) {
 }
 
 export function InvitarVentana({ etapasIniciales, onCerrar, onEnviar }) {
-  const [f, setF] = useState({ nombre: "", email: "", mensaje: "", etapas: etapasIniciales });
+  const [f, setF] = useState({ nombre: "", email: "", etapas: etapasIniciales });
   const [estado, setEstado] = useState({ enviando: false, error: "" });
   const valido = f.nombre.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.email.trim()) && f.etapas.length > 0;
   const toggle = (id) => setF((p) => ({ ...p, etapas: p.etapas.includes(id) ? p.etapas.filter((x) => x !== id) : [...p.etapas, id] }));
@@ -157,7 +157,7 @@ export function InvitarVentana({ etapasIniciales, onCerrar, onEnviar }) {
     if (!valido) return;
     setEstado({ enviando: true, error: "" });
     try {
-      await onEnviar({ nombre: f.nombre.trim(), email: f.email.trim(), mensaje: f.mensaje.trim(), etapas: f.etapas });
+      await onEnviar({ nombre: f.nombre.trim(), email: f.email.trim(), etapas: f.etapas });
     } catch (err) {
       setEstado({ enviando: false, error: err.message || "No se pudo enviar la invitación. Intente de nuevo." });
     }
@@ -185,10 +185,6 @@ export function InvitarVentana({ etapasIniciales, onCerrar, onEnviar }) {
             ))}
           </div>
         </fieldset>
-        <div>
-          <label htmlFor="inv-mensaje" style={label}>Mensaje (opcional)</label>
-          <textarea id="inv-mensaje" rows={2} maxLength={300} value={f.mensaje} onChange={(ev) => setF({ ...f, mensaje: ev.target.value })} placeholder="Ej: ¿Me ayudás con esta parte? Lleva unos minutos." style={{ ...campo, resize: "vertical" }} />
-        </div>
       </div>
       {estado.error && <p role="alert" style={{ fontSize: 14, color: "#B3261E", margin: "12px 0 0" }}>{estado.error}</p>}
       <div style={{ display: "flex", gap: 10, marginTop: 18 }}>

@@ -7,6 +7,7 @@ import { supabaseAdmin } from "./supabaseAdmin.js";
 import { enviarMail } from "./mailer.js";
 import { renderInformePDF, nombreArchivoPDF } from "./pdf.js";
 import { mailInforme, mailInterno, mailColaboradorListo } from "./emails.js";
+import { hayCupoDeMails } from "./antiabuso.js";
 import { ETAPAS_DATA } from "../../src/data/etapas.js";
 
 export const LETRAS = new Set(["A", "B", "C", "D"]);
@@ -65,15 +66,17 @@ export async function notificar(d, { clave } = {}) {
   const interno = mailInterno(d, { adminUrl: env.SITE_URL ? `${env.SITE_URL}/admin?id=${d.id}` : "" });
   const colegas = (d.colaboradores || []).filter((c) => EMAIL.test(c.email || "") && c.email !== d.email);
 
+  // Pasado el tope diario solo sale el aviso interno: el informe queda sin enviar y se ve en el panel.
+  const hayCupo = await hayCupoDeMails();
   const [mail_enviado, notif_enviada] = await Promise.all([
-    d.mail_enviado || enviarMail(
+    d.mail_enviado || (hayCupo && enviarMail(
       { to: d.email, replyTo: env.CONTACT_EMAIL || undefined, ...cliente, attachments },
       { idempotencyKey: `informe/${d.id}` },
-    ),
+    )),
     d.notif_enviada || (env.MAIL_INTERNAL_TO.length
       ? enviarMail({ to: env.MAIL_INTERNAL_TO, replyTo: d.email, ...interno, attachments }, { idempotencyKey: `interno/${d.id}` })
       : (console.error("[notificar] Falta MAIL_INTERNAL_TO"), false)),
-    ...(clave && !d.mail_enviado ? colegas.map((c) => enviarMail(
+    ...(clave && !d.mail_enviado && hayCupo ? colegas.map((c) => enviarMail(
       { to: c.email, replyTo: d.email, ...mailColaboradorListo(d, { link: linkDe(clave), nombre: c.nombre }), attachments },
       { idempotencyKey: `listo/${d.id}/${c.id}` },
     )) : []),
